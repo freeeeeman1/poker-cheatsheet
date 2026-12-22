@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Префлоп-шпаргалка 6-max</title>
+<meta name="claude:search" content="Интерактивная префлоп-шпаргалка для кэша 6-max на 100 bb. Выбираете позицию (UTG, HJ, CO, BTN, SB, BB) и ситуацию — открытие, против рейза, против 3-бета, против 4-бета, против лимперов — и видите таблицу 13×13 с действием для каждой руки. Нажатие на клетку показывает, что делать с рукой. Кнопка «Следующая раздача» переводит на следующую позицию по кругу, как за реальным столом. Розовым отмечены руки, которыми расширяют стил и 3-бет против столов, где часто сбрасывают. Похоже на чарт стартовых рук или покерный рейндж-чарт.">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1412);--ink:light-dark(#13201a,#e8efea);--mute:light-dark(#5b6963,#9fb2a9);--line:light-dark(#e2e8e4,#26322d);--panel:light-dark(#f3f6f4,#17201c);--fold:light-dark(#eceff0,#1d2522);--foldink:light-dark(#a3ada9,#55625c);--felt:#0d4a35;--felt2:#08311f;
+--r:#13895a;--rink:#fff;--c:#2f74d8;--cink:#fff;--b:#b48ce8;--bink:#26103f;--m:#f2b632;--mink:#3a2800;--e:#f59ac0;--eink:#4a0f2a;--x:light-dark(#d9e3de,#2c3a34);--xink:light-dark(#3d4a44,#c9d6cf);--focus:#f2b632}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Unbounded,Manrope,sans-serif;line-height:1.05;margin:0}
+.top{background:radial-gradient(120% 120% at 20% 0%,var(--felt),var(--felt2));color:#f2f7f3;padding:22px max(4vw,16px) 18px}
+h1{font-size:clamp(26px,4.2vw,40px);font-weight:800}
+.sub{color:#bcd6c8;margin:8px 0 0;font-size:15px}
+.wrap{max-width:1180px;margin:0 auto}
+.ctrl{padding:16px max(4vw,16px) 0}
+.lbl{font-size:13px;color:var(--mute);font-weight:700;margin:0 0 6px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+button{font:inherit;cursor:pointer;border:0}
+.pos{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));max-width:560px}
+.pos button{min-height:48px;padding:0 4px;border-radius:12px;background:var(--panel);color:var(--ink);font:800 16px/1 Unbounded,sans-serif}
+.pos button[aria-pressed=true]{background:var(--felt);color:#fff}
+.nextrow{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;margin:-4px 0 16px}
+.next{min-height:48px;padding:0 18px;border-radius:12px;background:var(--m);color:var(--mink);font-weight:800;font-size:16px}
+.next b{font-family:Unbounded,sans-serif}
+.hint{font-size:13px;color:var(--mute)}
+.sit button{min-height:44px;padding:0 14px;border-radius:999px;background:var(--panel);color:var(--ink);font-weight:700;font-size:15px}
+.sit button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible,.cell:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;padding:4px max(4vw,16px) 40px}
+.read{display:flex;align-items:center;gap:12px;min-height:56px;margin-bottom:10px;padding:8px 14px;border-radius:14px;background:var(--panel)}
+.read b{font:800 24px/1 Unbounded,sans-serif}
+.read span{font-weight:700}
+.read .sw{width:22px;height:22px;border-radius:6px;flex:none}
+.grid{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:3px}
+.cell{aspect-ratio:1;border-radius:5px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:clamp(10px,2.5vw,14px);letter-spacing:-.02em;background:var(--fold);color:var(--foldink);user-select:none}
+.cell.sel{outline:3px solid var(--focus);outline-offset:1px;position:relative;z-index:1}
+.k-r{background:var(--r);color:var(--rink)}.k-c{background:var(--c);color:var(--cink)}.k-b{background:var(--b);color:var(--bink)}.k-m{background:var(--m);color:var(--mink)}.k-e{background:var(--e);color:var(--eink)}.k-x{background:var(--x);color:var(--xink)}
+.side h2{font-size:clamp(20px,2.6vw,26px);font-weight:600;margin-bottom:8px}
+.note{color:var(--mute);margin:0 0 16px}
+.acts{display:grid;gap:14px}
+.act{border-top:4px solid var(--line);padding-top:10px}
+.act h3{margin:0 0 4px;font-size:17px;display:flex;justify-content:space-between;gap:10px}
+.act h3 em{font-style:normal;color:var(--mute);font-weight:700;white-space:nowrap}
+.act p{margin:0;font-size:15px;overflow-wrap:anywhere}
+.act p.sum{margin-top:6px;color:var(--mute)}.act p.sum b{color:var(--ink)}
+.bar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--fold);margin:4px 0 18px}
+.tip{margin-top:18px;padding:14px 16px;border-radius:14px;background:var(--panel);font-size:15px}
+.tip b{display:block;margin-bottom:4px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:14px;color:var(--mute)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:14px;height:14px;border-radius:4px;display:inline-block}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr);gap:18px}.ctrl{padding-top:12px}}
+@media(prefers-reduced-motion:no-preference){.cell{transition:background-color .15s}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <h1>Префлоп-шпаргалка 6-max</h1>
+    <p class="sub">Кэш, 100 bb, NL10–NL25. Выберите позицию и ситуацию, нажмите на руку.</p>
+  </div>
+</header>
+
+<div class="ctrl wrap">
+  <p class="lbl">Ваша позиция</p>
+  <div class="row pos" id="pos" role="group" aria-label="Позиция"></div>
+  <div class="nextrow"><button class="next" id="next" type="button">Следующая раздача: <b id="nextpos"></b> →</button><span class="hint">или клавиша N. Порядок: BTN → CO → HJ → UTG → BB → SB</span></div>
+  <p class="lbl">Ситуация</p>
+  <div class="row sit" id="sit" role="group" aria-label="Ситуация"></div>
+</div>
+
+<main class="wrap">
+  <section>
+    <div class="read" id="read" aria-live="polite"><span>Нажмите на руку в таблице</span></div>
+    <div class="grid" id="grid" role="grid" aria-label="Таблица рук"></div>
+    <div class="legend">
+      <span><i style="background:var(--r)"></i>рейз / 3-бет / 4-бет</span>
+      <span><i style="background:var(--b)"></i>3-бет блефом</span>
+      <span><i style="background:var(--m)"></i>зависит от соперника</span>
+      <span><i style="background:var(--e)"></i>добавить, если стол много сбрасывает</span>
+      <span><i style="background:var(--c)"></i>колл</span>
+      <span><i style="background:var(--fold);border:1px solid var(--line)"></i>фолд</span>
+    </div>
+  </section>
+  <aside class="side">
+    <h2 id="title"></h2>
+    <p class="note" id="note"></p>
+    <div class="bar" id="bar"></div>
+    <div class="acts" id="acts"></div>
+    <div class="tip" id="tip"></div>
+  </aside>
+</main>
+
+<script>
+{
+const R='AKQJT98765432';
+const POS=['UTG','HJ','CO','BTN','SB','BB'];
+const ORDER=['BTN','CO','HJ','UTG','BB','SB'];
+const nextPos=p=>ORDER[(ORDER.indexOf(p)+1)%ORDER.length];
+const V4={id:'4bet',name:'Против 4-бета',title:'Против 4-бета',note:'Вы сделали 3-бет, соперник ответил 4-бетом.',acts:[['r','Олл-ин','KK+,AKs'],['m','Олл-ин против лузового, фолд против тайтового','QQ,AKo']],tip:'Против 4-бета без QQ+ и AK — фолд, включая JJ и AQ. При стеке глубже 150 bb QQ и AKo тоже фолд.'};
+const ISO_LATE='22+,A2s+,K9s+,QTs+,JTs,T9s,ATo+,KJo+,QJo';
+const D={
+UTG:[
+ {id:'open',name:'Открытие',title:'Открытие с UTG',note:'До вас все сбросили. Рейз 2.5 bb. Остальное фолд, без лимпа.',acts:[['r','Рейз 2.5 bb','22+,A2s+,K9s+,QTs+,JTs,T9s,AJo+,KQo']],tip:'Не открывайте 87o, T9o, JTo, A5o, A3o, ATo, 97s — в прошлой сессии UTG был открыт в 42% раздач при норме 15%.'},
+ {id:'3bet',name:'Против 3-бета',title:'UTG: на ваш рейз сделали 3-бет',note:'Вы вне позиции почти против всех.',acts:[['r','4-бет','QQ+,AK'],['c','Колл','JJ,TT,AQs']],tip:'AJo, KQo и мелкие пары против 3-бета — фолд.'},
+ {id:'iso',name:'Против лимперов',title:'UTG: перед вами лимпер',note:'Изолейт 4 bb + 1 bb за каждого лимпера.',acts:[['r','Изолейт','77+,ATs+,KQs,AQo+']],tip:'С ранней позиции изолируйте только сильные руки, остальное фолд.'},
+ V4],
+HJ:[
+ {id:'open',name:'Открытие',title:'Открытие с HJ',note:'До вас все сбросили. Рейз 2.5 bb.',acts:[['r','Рейз 2.5 bb','22+,A2s+,K8s+,Q9s+,J9s+,T9s,98s,87s,ATo+,KJo+,QJo']],tip:'Не открывайте A2o–A9o, J7s, 76o, 87o, T9o — HJ в прошлой сессии был в минусе 80 bb.'},
+ {id:'vsopen',name:'Против рейза UTG',title:'HJ против рейза UTG',note:'За вами ещё четыре игрока — коллируйте мало.',acts:[['r','3-бет','QQ+,AK'],['c','Колл','JJ,TT,AQs']],tip:'AJo, KQo, ATo против UTG — фолд.'},
+ {id:'3bet',name:'Против 3-бета',title:'HJ: на ваш рейз сделали 3-бет',note:'',acts:[['r','4-бет','QQ+,AK'],['c','Колл','JJ-99,AQs,AJs,KQs']],tip:'Всё, чего нет в списке, — фолд.'},
+ {id:'iso',name:'Против лимперов',title:'HJ: перед вами лимпер',note:'Изолейт 4 bb + 1 bb за каждого лимпера.',acts:[['r','Изолейт','66+,ATs+,KJs+,QJs,AJo+,KQo']],tip:''},
+ V4],
+CO:[
+ {id:'open',name:'Открытие',title:'Открытие с CO',note:'До вас все сбросили. Рейз 2.5 bb.',acts:[['r','Рейз 2.5 bb','22+,A2s+,K5s+,Q8s+,J8s+,T8s+,97s+,86s+,75s+,65s,54s,A8o+,KTo+,QTo+,JTo'],['e','Добавить, если блайнды часто сбрасывают','K2s-K4s,Q6s,Q7s,J7s,T7s,A5o-A7o,K9o,Q9o']],tip:'Розовые руки — только против блайндов, которые часто сбрасывают на стил. A2o–A4o, K2o–K8o, Q8o и ниже, 76o не открывайте никогда.'},
+ {id:'vsopen',name:'Против рейза UTG/HJ',title:'CO против рейза UTG или HJ',note:'',acts:[['r','3-бет','QQ+,AK'],['c','Колл','22-JJ,AQs,AJs,KQs,QJs,JTs']],tip:'AJo, KQo, ATo против ранней позиции — фолд.'},
+ {id:'3bet',name:'3-бет от блайндов',title:'CO: 3-бет из блайндов (вы в позиции)',note:'',acts:[['r','4-бет','QQ+,AK'],['c','Колл','JJ-66,AQs,AJs,ATs,KQs,KJs,QJs,JTs,AQo']],tip:''},
+ {id:'3betbtn',name:'3-бет от баттона',title:'CO: 3-бет с баттона (вы вне позиции)',note:'',acts:[['r','4-бет','QQ+,AK'],['c','Колл','JJ-99,AQs,AJs,KQs']],tip:'Вне позиции коллируйте уже — остальное фолд.'},
+ {id:'iso',name:'Против лимперов',title:'CO: перед вами лимпер',note:'Изолейт 4 bb + 1 bb за каждого лимпера.',acts:[['r','Изолейт',ISO_LATE]],tip:''},
+ V4],
+BTN:[
+ {id:'open',name:'Открытие',title:'Открытие с баттона',note:'До вас все сбросили. Рейз 2.5 bb.',acts:[['r','Рейз 2.5 bb','22+,A2s+,K2s+,Q5s+,J7s+,T7s+,96s+,85s+,74s+,64s+,53s+,43s,A2o+,K8o+,Q9o+,J9o+,T8o+,98o,87o'],['e','Добавить, если блайнды часто сбрасывают','Q2s-Q4s,J4s-J6s,T5s,T6s,95s,84s,K5o-K7o,Q8o,J8o,97o,76o']],tip:'Баттон — ваша самая прибыльная позиция (+278 bb за 80 раздач). Розовые руки добавляйте, только если блайнды сбрасывают на стил в 70% случаев и чаще. K2o–K4o и Q2o–Q7o не открывайте никогда.'},
+ {id:'vsearly',name:'Против рейза UTG/HJ',title:'BTN против рейза UTG или HJ',note:'',acts:[['r','3-бет','QQ+,AK'],['c','Колл','22-JJ,ATs-AQs,KQs,KJs,QJs,JTs,T9s,98s,AQo']],tip:''},
+ {id:'vsco',name:'Против рейза CO',title:'BTN против рейза CO',note:'',acts:[['r','3-бет','JJ+,AKs,AKo,AQs,AQo,AJs,KQs'],['b','3-бет блефом','A5s,A4s'],['e','3-бет вместо колла, если CO часто сбрасывает на 3-бет','A3s,A2s,KTs,K9s,QTs,J9s,T9s,98s'],['c','Колл','22-TT,A9s,ATs,KJs,KTs,QJs,QTs,JTs,T9s,98s,87s,76s,AJo,KQo']],tip:''},
+ {id:'3bet',name:'Против 3-бета',title:'BTN: 3-бет из блайндов (вы в позиции)',note:'',acts:[['r','4-бет','QQ+,AK'],['c','Колл','JJ-55,ATs-AQs,A5s,A4s,KTs-KQs,QJs,QTs,JTs,T9s,98s,AQo']],tip:'AJo, KQo, ATo против 3-бета — фолд.'},
+ {id:'iso',name:'Против лимперов',title:'BTN: перед вами лимпер',note:'Изолейт 4 bb + 1 bb за каждого лимпера.',acts:[['r','Изолейт',ISO_LATE]],tip:''},
+ V4],
+SB:[
+ {id:'open',name:'Открытие',title:'SB: до вас все сбросили',note:'Только рейз 3 bb или фолд — без лимпа.',acts:[['r','Рейз 3 bb','22+,A2s+,K2s+,Q6s+,J7s+,T7s+,97s+,86s+,75s+,65s,54s,A2o+,K9o+,QTo+,JTo'],['e','Добавить, если BB часто сбрасывает','Q2s-Q5s,J4s-J6s,T6s,96s,85s,74s,64s,53s,43s,K5o-K8o,Q8o,Q9o,J9o,T9o']],tip:''},
+ {id:'vsearly',name:'Против рейза UTG/HJ',title:'SB против рейза UTG или HJ',note:'Только 3-бет или фолд, коллов нет.',acts:[['r','3-бет','QQ+,AK'],['m','3-бет против лузового рейзера, иначе фолд','JJ,AQs']],tip:''},
+ {id:'vslate',name:'Против рейза CO/BTN',title:'SB против рейза CO или BTN',note:'Только 3-бет или фолд, коллов нет.',acts:[['r','3-бет','TT+,AKs,AKo,AQs,AQo,AJs,KQs'],['b','3-бет блефом','A5s,A4s'],['e','Добавить 3-бет, если рейзер часто сбрасывает на 3-бет','99,88,A3s,A2s,ATs,KJs,KTs,QJs,QTs,JTs,T9s,98s,AJo,KQo']],tip:'Главная утечка прошлой сессии: коллы с SB с K2o, Q7o, 54o, Q8o, T9o, KTo, KQo, T6s, 97o. Всё это — фолд.'},
+ {id:'3bet',name:'Против 3-бета BB',title:'SB: на ваш рейз BB сделал 3-бет',note:'',acts:[['r','4-бет','QQ+,AK'],['c','Колл','JJ-88,AQs,AJs,KQs,AQo']],tip:''},
+ {id:'iso',name:'Против лимперов',title:'SB: перед вами лимпер',note:'Изолейт 5 bb + 1 bb за каждого лимпера.',acts:[['r','Изолейт','88+,ATs+,KJs+,AJo+,KQo']],tip:'С SB против лимпера без сильной руки — фолд, не доплачивайте.'},
+ V4],
+BB:[
+ {id:'vslate',name:'Против рейза BTN/CO/SB',title:'BB против рейза BTN, CO или SB',note:'Рейз до 2.5 bb. Если рейз 3 bb+ или есть ещё колл, коллируйте только верхнюю половину.',acts:[['r','3-бет','QQ+,AK,AQs,AQo'],['b','3-бет блефом','A5s,A4s'],['c','Колл','22-JJ,A2s-AJs,K2s-KQs,Q4s+,J6s+,T6s+,96s+,85s+,74s+,63s+,53s+,43s,A2o-AJo,K8o-KQo,Q9o+,J9o+,T8o+,98o,87o,76o']],tip:''},
+ {id:'vsearly',name:'Против рейза UTG/HJ',title:'BB против рейза UTG или HJ',note:'',acts:[['r','3-бет','QQ+,AK'],['c','Колл','22-JJ,A2s-AJs,KTs+,QTs+,JTs,T9s,98s,87s,AJo,AQo,KQo']],tip:''},
+ {id:'limp',name:'Против лимперов',title:'BB: перед вами только лимпы',note:'Рейз 4 bb + 1 bb за каждого лимпера. Всё серое — чек, а не фолд.',acts:[['r','Рейз','99+,AJs+,KQs,AJo+,KQo'],['x','Чек','']],tip:''},
+ V4]};
+
+const idx=c=>R.indexOf(c);
+function expand(str){
+  const out=new Set();
+  for(let t of str.split(',').map(s=>s.trim()).filter(Boolean)){
+    const plus=t.endsWith('+');if(plus)t=t.slice(0,-1);
+    if(t.includes('-')){
+      const [a,b]=t.split('-');const lo=Math.min(idx(a[1]),idx(b[1])),hi=Math.max(idx(a[1]),idx(b[1]));
+      for(let q=lo;q<=hi;q++)out.add(a[0]===a[1]?R[q]+R[q]:a[0]+R[q]+a[2]);
+      continue;
+    }
+    const a=t[0],b=t[1],k=t[2]||'';
+    if(a===b){for(let q=plus?0:idx(a);q<=idx(a);q++)out.add(R[q]+R[q]);continue}
+    const kinds=k?[k]:['s','o'];
+    for(const kk of kinds){
+      if(plus)for(let q=idx(b);q>idx(a);q--)out.add(a+R[q]+kk);
+      else out.add(a+b+kk);
+    }
+  }
+  return out;
+}
+const label=(i,j)=>i===j?R[i]+R[j]:i<j?R[i]+R[j]+'s':R[j]+R[i]+'o';
+const combos=h=>h.length===2?6:h[2]==='s'?4:12;
+const $=id=>document.getElementById(id);
+let cur={pos:'BTN',sit:'open'},sel=null,map={};
+
+function parseHash(){
+  const m=(location.hash||'').slice(1).toLowerCase().split('-');
+  const p=POS.find(x=>x.toLowerCase()===m[0]);
+  if(p){cur.pos=p;cur.sit=(D[p].find(s=>s.id===m[1])||D[p][0]).id}
+}
+function scen(){return D[cur.pos].find(s=>s.id===cur.sit)||D[cur.pos][0]}
+
+function render(){
+  const s=scen();
+  $('pos').innerHTML=POS.map(p=>`<button aria-pressed="${p===cur.pos}" data-p="${p}">${p}</button>`).join('');
+  $('nextpos').textContent=nextPos(cur.pos);
+  $('sit').innerHTML=D[cur.pos].map(x=>`<button aria-pressed="${x.id===s.id}" data-s="${x.id}">${x.name}</button>`).join('');
+  map={};const sets=s.acts.map(a=>expand(a[2]));
+  const tot={};s.acts.forEach(a=>tot[a[0]]=0);
+  let cells='';
+  for(let i=0;i<13;i++)for(let j=0;j<13;j++){
+    const h=label(i,j);const k=sets.findIndex(x=>x.has(h));
+    let key=k>=0?s.acts[k][0]:(s.acts.find(a=>a[0]==='x')?'x':'f');
+    if(k>=0)tot[key]+=combos(h);else if(key==='x')tot.x+=combos(h);
+    map[h]=key;
+    cells+=`<div class="cell ${key==='f'?'':'k-'+key}${h===sel?' sel':''}" role="gridcell" tabindex="0" data-h="${h}">${h}</div>`;
+  }
+  $('grid').innerHTML=cells;
+  $('title').textContent=s.title;
+  $('note').textContent=s.note;
+  const name=k=>(s.acts.find(a=>a[0]===k)||[,'Фолд'])[1];
+  const keys=[...s.acts.map(a=>a[0]),'f'];
+  const totAll=1326,used=Object.values(tot).reduce((a,b)=>a+b,0);tot.f=totAll-used;
+  $('bar').innerHTML=keys.filter(k=>tot[k]>0).map(k=>`<div title="${name(k)}" style="width:${tot[k]/totAll*100}%;background:var(--${k==='f'?'fold':k})"></div>`).join('');
+  const base=s.acts.filter(a=>a[0]==='r'||a[0]==='b').reduce((x,a)=>x+tot[a[0]],0);
+  $('acts').innerHTML=s.acts.map(([k,n,r])=>`<div class="act" style="border-top-color:var(--${k})"><h3><span>${n}</span><em>${k==='e'?'+':''}${Math.round(tot[k]/totAll*100)}% рук</em></h3><p>${r?r.replace(/,/g,', ').replace(/-/g,'–'):'Все остальные руки'}</p>${k==='e'?`<p class="sum">${s.id==='open'?'Рейз':'3-бет'}: ${Math.round(base/totAll*100)}% → <b>${Math.round((base+tot.e)/totAll*100)}%</b> рук с розовыми</p>`:''}</div>`).join('')+(s.acts.some(a=>a[0]==='x')?'':`<div class="act"><h3><span>Фолд</span><em>${Math.round(tot.f/totAll*100)}% рук</em></h3><p>Всё, что серое в таблице.</p></div>`);
+  $('tip').style.display=s.tip?'':'none';
+  $('tip').innerHTML=s.tip?`<b>Важно</b>${s.tip}`:'';
+  if(sel)showHand(sel);
+  else $('read').innerHTML='<span>Нажмите на руку в таблице</span>';
+  document.title='Префлоп-шпаргалка 6-max';
+}
+function showHand(h){
+  const s=scen(),k=map[h];
+  const name=k==='f'?'Фолд':(s.acts.find(a=>a[0]===k)||[,''])[1];
+  $('read').innerHTML=`<i class="sw" style="background:var(--${k==='f'?'fold':k})"></i><b>${h}</b><span>${name}</span>`;
+}
+function go(p,sid){
+  cur.pos=p;cur.sit=sid||D[p][0].id;
+  const h=`#${p.toLowerCase()}-${cur.sit}`;
+  if(location.hash!==h)history.replaceState(null,'',h);
+  try{localStorage.setItem('pf-last',h)}catch(e){}
+  render();
+}
+$('pos').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const p=b.dataset.p;const keep=D[p].find(s=>s.id===cur.sit);go(p,keep?keep.id:null)});
+function nextHand(){sel=null;go(nextPos(cur.pos))}
+$('next').addEventListener('click',nextHand);
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||/input|textarea|select/i.test(e.target.tagName))return;if(e.key==='n'||e.key==='N'||e.key==='т'||e.key==='Т'){e.preventDefault();nextHand()}});
+$('sit').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(cur.pos,b.dataset.s)});
+function pick(el){if(!el)return;sel=el.dataset.h;document.querySelectorAll('.cell.sel').forEach(c=>c.classList.remove('sel'));el.classList.add('sel');showHand(sel)}
+$('grid').addEventListener('click',e=>pick(e.target.closest('.cell')));
+$('grid').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(e.target.closest('.cell'))}});
+addEventListener('hashchange',()=>{parseHash();render()});
+addEventListener('claude:export',e=>{
+  const rows=[];for(const p of POS)for(const s of D[p])for(const [k,n,r] of s.acts)rows.push({'Позиция':p,'Ситуация':s.title,'Действие':n,'Руки':r||'остальные'});
+  e.detail.setRows('#acts',rows);
+});
+if(location.hash)parseHash();else{try{const l=localStorage.getItem('pf-last');if(l){history.replaceState(null,'',l);parseHash()}}catch(e){}}
+render();
+}
+</script>
+</body>
+</html>
